@@ -22,7 +22,11 @@ public class EcoGnomeMarketController : ControllerBase
         if (!config.ShareMarketPrices || !EcoGnomeTokens.IsServerLinked) return this.NotFound();
         if (!IsSigned(timestamp, signature)) return this.Unauthorized();
 
-        return this.Ok(EcoGnomeMarket.Compute(config.MarketCurrency, Math.Max(1, config.MarketWindowDays)) ?? new MarketSnapshot { WindowDays = config.MarketWindowDays });
+        var snapshot = EcoGnomeMarket.Compute(config.MarketCurrency, Math.Max(1, config.MarketWindowDays)) ?? new MarketSnapshot { WindowDays = config.MarketWindowDays };
+
+        //Serialized here rather than with this.Ok(): Eco's web server formatter writes decimal as {"Scale":n} and nullable values as {},
+        //which Eco Gnome cannot read ("The Eco server sent an unreadable answer").
+        return this.Content(Newtonsoft.Json.JsonConvert.SerializeObject(snapshot), "application/json");
     }
 
     static bool IsSigned(string? timestamp, string? signature)
